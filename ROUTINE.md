@@ -7,6 +7,8 @@ N320, P161, P212 and P215. Pushing to `main` redeploys the site (Cloudflare Work
 
 The rule above everything else: **use only sources on Sefaria, link every source you use, and quote only
 words that are actually in the linked text.** Don't add opinions, rulings or explanations of your own.
+The one exception is the short axis link on each nafka mina (Step 4): it connects positions already
+stated in the write-up to the case they decide, and adds no new view.
 Publish only what `scripts/dd.py check` verified.
 
 ## Step 0: once a day
@@ -36,6 +38,7 @@ mitzva). Copy the markup exactly: class names, the order of sections, the table 
    sources cite. Use the Sefaria search or links API (`/api/related/REF`) to find more.
 3. Work out where the counters really disagree: what act is commanded, its object, its scope,
    one mitzva or several, Torah or rabbinic, today or only in Temple times, who is obligated.
+   Then, for each axis, look for the cases where it changes the halacha: those are the nafka minas.
 
 ## Step 4: write the draft
 Write `/tmp/dd/KEY.html` with exactly one block:
@@ -60,8 +63,8 @@ Write `/tmp/dd/KEY.html` with exactly one block:
   <p><b>Point.</b> … (<a href="https://www.sefaria.org/Minchat_Chinukh.N.M.K">MC N:M:K</a>)</p>
   <h3>Nafka minas that come from the wording</h3>
   <ol class="nm">
-    <li><b>Case</b> One-line answer per view.<div class="nmx"><p>The source: <span lang="he">"exact words"</span> …</p></div></li>
-    … (at least 3)
+    <li><b>Case</b> One-line answer per view.<span class="nmax" data-ax="2"><span class="axtag" data-ax="2"><b>Axis 2</b> Its label</span><span class="axwhy">How the positions on axis 2 produce the different answers in this case.</span></span><div class="nmx"><p>The source: <span lang="he">"exact words"</span> …</p></div></li>
+    … (at least 3; at least 2 of them tied to an axis)
   </ol>
 </div>
 <div class="he">
@@ -80,6 +83,18 @@ Rules for the content:
   under his heading one `<p class="empty">` line saying so (see N183). Do the same for the Minchat Chinuch
   if he has nothing on it.
 - No views of your own. "The Rambam holds X (link)", never "it seems to me".
+- **Tie each nafka mina to the axis it comes from.** Write the axes first, then for every nafka mina ask:
+  which axis does this case test? If one (or two) does, put a `<span class="nmax" data-ax="N">` right
+  after the one-line answer and before `<div class="nmx">`, holding one `<span class="axtag" data-ax="N">`
+  per axis (`<b>Axis N</b>` + the axis's bold label; in Hebrew `<b>ציר ב׳</b>` with Hebrew letters) and one
+  `<span class="axwhy">`: a single short sentence saying how the positions on that axis give the different
+  answers here ("If the mitzva is the act of writing (Minchat Chinuch), an inherited scroll does not exempt
+  him."). Axes are numbered in the order of the `<ul class="axes">` list. A case that doesn't come from any
+  axis (a detail of the law that all agree on) gets no `nmax`. At least 2 nafka minas per write-up must be
+  tied, and the English and Hebrew must link the same cases to the same axes. Prefer nafka minas that
+  test the axes: a case that shows where a disagreement leads is worth more than a stray detail.
+  The `axwhy` sentence uses only positions already stated in the write-up, with no quotation marks.
+  The page numbers the axes and adds back-links from each axis to its cases by itself.
 - The English is plain, short sentences, like the existing write-ups. The Hebrew is a faithful parallel,
   not a word-for-word translation.
 

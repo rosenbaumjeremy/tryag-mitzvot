@@ -24,6 +24,7 @@ REQUIRED_H3 = {   # in this order, as in every existing write-up
 }
 MIN_ROWS = 4          # sources in the phrasing table
 MIN_NM = 3            # nafka minas
+MIN_NM_LINKED = 2     # nafka minas tied to an axis with <span class="nmax" data-ax="N">
 
 
 def order():
@@ -247,6 +248,7 @@ def check_block(src, key_expected=None, verbose=True, local_texts=None):
             errs.append(f"[{lang}] {w.nm[lang]} nafka minas, need at least {MIN_NM}")
     if abs(len(w.rows["en"]) - len(w.rows["he"])) > 0:
         warns.append(f"table rows differ: en {len(w.rows['en'])}, he {len(w.rows['he'])}")
+    errs += check_axis_links(src)
     bad_links = [l for l in w.links if not ref_from_url(l)]
     for l in bad_links:
         errs.append(f"link not to sefaria.org: {l}")
@@ -291,6 +293,42 @@ def check_block(src, key_expected=None, verbose=True, local_texts=None):
     if verbose:
         print(f"{key}: {len(refs)} Sefaria refs, {nq} quotes checked, {len(errs)} errors")
     return errs, warns
+
+
+def check_axis_links(src):
+    """Each nafka mina that comes from an axis carries
+    <span class="nmax" data-ax="2 4"><span class="axtag" data-ax="2">…</span>…<span class="axwhy">…</span></span>
+    before its <div class="nmx">. The axis numbers must exist, and English and Hebrew must link the same way."""
+    errs, links = [], {}
+    for lang in ("en", "he"):
+        m = re.search(r'<div class="%s">(.*?)(?=<div class="(?:en|he)">|\Z)' % lang, src, re.S)
+        part = m.group(1) if m else ""
+        ax = re.search(r'<ul class="axes">(.*?)</ul>', part, re.S)
+        nax = len(re.findall(r"<li>", ax.group(1))) if ax else 0
+        ol = re.search(r'<ol class="nm">(.*?)</ol>', part, re.S)
+        items = re.split(r"\n\s*<li>", ol.group(1))[1:] if ol else []
+        got = []
+        for i, li in enumerate(items, 1):
+            head = li.split('<div class="nmx">')[0]
+            mm = re.search(r'<span class="nmax" data-ax="([\d ]+)">', head)
+            if not mm:
+                got.append(None); continue
+            nums = [int(x) for x in mm.group(1).split()]
+            for n in nums:
+                if not 1 <= n <= nax:
+                    errs.append(f"[{lang}] nafka mina {i} points to axis {n}, but there are {nax} axes")
+            tags = [int(x) for x in re.findall(r'<span class="axtag" data-ax="(\d+)">', head)]
+            if tags != nums:
+                errs.append(f"[{lang}] nafka mina {i}: axtag numbers {tags} differ from data-ax {nums}")
+            if '<span class="axwhy">' not in head:
+                errs.append(f"[{lang}] nafka mina {i}: missing <span class=\"axwhy\"> saying how the axis produces the case")
+            got.append(tuple(nums))
+        links[lang] = got
+        if sum(1 for g in got if g) < MIN_NM_LINKED:
+            errs.append(f"[{lang}] only {sum(1 for g in got if g)} nafka minas tied to an axis, need at least {MIN_NM_LINKED}")
+    if links.get("en") != links.get("he"):
+        errs.append(f"axis links differ between English {links.get('en')} and Hebrew {links.get('he')}")
+    return errs
 
 
 def local_texts_for(key):
